@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="lt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <title>PDF įrankis</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='11' font-weight='700' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-HtLIKUgC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-uGpb1M6r.css">
+  </head>
+  <body class="mode-pages">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">PDF</span>
+        <span class="brand-name">PDF įrankis</span>
+      </div>
+      <nav class="mode-tabs" aria-label="Režimas">
+        <button data-mode="pages" class="active" data-icon="zoom">Išdėstymas</button>
+        <button data-mode="edit" data-icon="text" title="Keisti ar slėpti tekstą, kopijuoti ir įklijuoti, pasirašyti, pildyti formas">Redaguoti</button>
+      </nav>
+      <span id="fileName" class="filename doc-only" title="Atidarytas dokumentas">dokumentas</span>
+      <div class="spacer"></div>
+      <button id="btnNew" class="btn doc-only" data-icon="newfile" title="Uždaryti visus failus ir pradėti naują darbą">Naujas</button>
+      <button id="btnOpen" class="btn" data-icon="open" title="Atidaryti PDF (Ctrl+O)">Atidaryti</button>
+      <!-- Puslapių režimo mygtukai -->
+      <button id="btnAdd" class="btn doc-only pages-only" data-icon="add" title="Pridėti PDF arba nuotraukų prie šio dokumento">Pridėti</button>
+      <button id="btnSplit" class="btn doc-only pages-only" data-icon="split" title="Skaidyti PDF į kelis failus">Skaidyti</button>
+      <button id="btnSave" class="btn primary doc-only pages-only" data-icon="save" title="Išsaugoti (Ctrl+S)">Išsaugoti PDF</button>
+      <!-- Teksto režimo mygtukai -->
+      <button id="tUndo" class="btn doc-only text-only" data-icon="undo" title="Atšaukti paskutinį pakeitimą (Ctrl+Z)">Atšaukti</button>
+      <button id="tRedo" class="btn doc-only text-only" data-icon="redo" title="Grąžinti atšauktą pakeitimą (Ctrl+Y)" disabled>Grąžinti</button>
+      <button id="tSave" class="btn primary doc-only text-only" data-icon="save" title="Išsaugoti kaip naują failą (Ctrl+S)">Išsaugoti</button>
+    </header>
+
+    <!-- Telefone čia perkeliama puslapių informacija (src/phone.js) -->
+    <div id="phoneInfo" class="phone-info doc-only pages-only"></div>
+
+    <div class="toolbar doc-only pages-only">
+      <div class="group">
+        <button id="btnUndo" class="btn ghost doc-only pages-only" data-icon="undo" title="Atšaukti (Ctrl+Z)">Atšaukti</button>
+        <button id="btnRedo" class="btn ghost doc-only pages-only" data-icon="redo" title="Grąžinti (Ctrl+Y)">Grąžinti</button>
+      </div>
+      <div class="sep"></div>
+      <div class="group">
+        <button id="btnRotL" class="btn ghost" data-icon="rotL" title="Pasukti pažymėtus į kairę">Kairėn</button>
+        <button id="btnRotR" class="btn ghost" data-icon="rotR" title="Pasukti pažymėtus į dešinę">Dešinėn</button>
+        <button id="btnDeskew" class="btn ghost" data-icon="straighten" title="Ištiesinti kreivai nuskenuotą puslapį – pasukti bet kokiu kampu">Ištiesinti</button>
+        <button id="btnDelete" class="btn ghost danger" data-icon="trash" title="Ištrinti pažymėtus (Delete)">Ištrinti</button>
+        <button id="btnExtract" class="btn ghost" data-icon="extract" title="Išsaugoti tik pažymėtus puslapius kaip naują PDF">Išsaugoti pažymėtus</button>
+      </div>
+      <div class="sep"></div>
+      <div class="selection-info">
+        <span id="selInfo"></span>
+        <button id="btnSelAll" class="link-btn">Pažymėti visus</button>
+        <button id="btnSelNone" class="link-btn">Atžymėti</button>
+      </div>
+      <div class="spacer"></div>
+      <button id="btnOcr" class="btn ghost" data-icon="scan" data-ocr-open title="Atpažinti tekstą nuskenuotuose puslapiuose – kad jį būtų galima rasti, pažymėti ir kopijuoti">Atpažinti tekstą</button>
+      <button id="btnCompress" class="btn ghost" data-icon="compress" title="Sumažinti PDF failo dydį (nuotraukų kokybė)">Sumažinti failą</button>
+      <div class="group img-tools">
+        <button id="btnCombine" class="btn ghost" data-icon="grid" title="Pažymėtas nuotraukas sudėti į vieną puslapį" hidden>Sudėti į vieną puslapį</button>
+        <button id="btnUncombine" class="btn ghost" data-icon="ungrid" title="Puslapio nuotraukas vėl išskirti į atskirus puslapius" hidden>Išskirti</button>
+        <button id="btnCaptions" class="btn ghost" data-icon="caption" title="Užrašai po nuotraukomis" hidden>Užrašai</button>
+        <button id="btnImgSettings" class="btn ghost" data-icon="image" title="Puslapio dydis, paraštės ir nuotraukų kokybė" hidden>Nuotraukų nustatymai</button>
+      </div>
+      <span data-size-info class="size-info" title="Kiek vietos užims išsaugotas PDF failas"></span>
+      <label class="zoom" title="Miniatiūrų dydis">
+        <span data-icon="zoom"></span>
+        <input id="zoom" type="range" min="110" max="300" step="10" value="180" />
+      </label>
+    </div>
+
+    <!-- Puslapių režimas (ir tuščia būsena abiem režimams) -->
+    <main id="workspace">
+      <section id="empty">
+        <div class="drop-card">
+          <div class="drop-icon" data-icon="upload"></div>
+          <h1 class="desk-text">Nutempkite PDF failą ar nuotraukas čia</h1>
+          <p class="desk-text">arba</p>
+          <h1 class="phone-text">Atidarykite PDF failą ar nuotraukas</h1>
+          <button id="btnOpenEmpty" class="btn primary big">Pasirinkti failą</button>
+          <p>Išbandykite su pavyzdžiu: <button id="btnSample" class="link-btn">sutartis su tekstu</button> · <button id="btnSampleScan" class="link-btn">nuskenuota sutartis</button> · <button id="btnSampleSkew" class="link-btn">kreivas skenas</button> · <button id="btnSampleForm" class="link-btn">pildoma forma</button></p>
+          <p class="hint">Galite pasirinkti kelis failus iš karto – jie bus sujungti į vieną PDF.<br />Tinka PDF ir nuotraukos: JPG, PNG, WEBP, GIF, BMP, TIFF.<br />Failai apdorojami tik jūsų įrenginyje ir niekur nesiunčiami.</p>
+        </div>
+      </section>
+      <div id="grid"></div>
+      <p class="grid-hint doc-only"><span class="desk-text">Spustelėkite puslapį, kad jį pažymėtumėte (Shift – kelis iš eilės). Tempkite, kad perrikiuotumėte. Dukart spustelėkite – didesnė peržiūra.</span><span class="phone-text">Palieskite puslapį, kad jį pažymėtumėte. Palaikykite ir tempkite, kad perrikiuotumėte. Dviem pirštais – didesni arba mažesni.</span></p>
+    </main>
+
+    <!-- Teksto keitimo režimas -->
+    <div id="textView" class="tb-layout">
+      <div id="viewer">
+        <div class="page-nav">
+          <div class="nav-left">
+            <button type="button" class="btn tool-btn" data-tool="copy" data-icon="paste" title="Paveiksliukai, parašas, paveikslėlis iš kompiuterio">Įklijuoti</button>
+            <button type="button" class="btn tool-btn" data-tool="form" data-icon="form" title="Užpildyti PDF formos laukus">Formos</button>
+            <button id="ocrHint" class="btn primary edit-only" data-ocr-open data-icon="scan" title="Šis puslapis – nuskenuotas vaizdas. Atpažinus tekstą, jį bus galima keisti ir rasti." hidden>Atpažinti tekstą</button>
+          </div>
+          <button id="btnPrev" class="icon-btn" data-icon="left" title="Ankstesnis puslapis"></button>
+          <span id="pageInfo"></span>
+          <button id="btnNext" class="icon-btn" data-icon="right" title="Kitas puslapis"></button>
+          <span class="sep"></span>
+          <button id="btnZoomOut" class="icon-btn" title="Mažinti">−</button>
+          <span id="zoomInfo"></span>
+          <button id="btnZoomIn" class="icon-btn" title="Didinti">+</button>
+          <div class="nav-right">
+            <button id="btnSearch" class="btn quick-only" data-icon="search" title="Ieškoti teksto dokumente (Ctrl+F)">Paieška</button>
+            <button id="btnChanges" class="btn quick-only" data-icon="list" title="Padarytų pakeitimų sąrašas ir išsaugoto failo patikrinimas">Pakeitimai<span id="changesCount" class="count" hidden></span></button>
+          </div>
+        </div>
+
+        <p id="editHint" class="edit-hint" hidden></p>
+        <div class="page-scroll">
+          <div id="pageWrap" class="page-wrap">
+            <canvas id="pageCanvas"></canvas>
+            <div id="overlay" class="overlay"></div>
+            <!-- Pažymėjus tekstą – ką su juo daryti -->
+            <div id="selMenu" class="edit-bar sel-menu" role="toolbar" aria-label="Ką daryti su pažymėta vieta" hidden>
+              <div id="selWhat" class="sel-what" role="group" aria-label="Kas pažymėta">
+                <button type="button" data-what="text">Tik tekstas</button>
+                <button type="button" data-what="area">Visas plotas</button>
+              </div>
+              <div class="edit-bar-row" data-for="text region ink">
+                <button type="button" class="menu-btn" data-act="highlight" title="Tekstas lieka matomas ir faile – spalva ir skaidrumas"><span class="swatch swatch-highlight"></span>Paryškinti</button>
+                <button type="button" class="menu-btn" data-act="strike" data-for="text ink" title="Tiesi linija per tekstą – tekstas lieka matomas ir faile"><span class="swatch swatch-strike"></span>Perbraukti</button>
+                <button type="button" class="menu-btn" data-act="marker" title="Tekstas ištrinamas iš failo, vieta uždažoma"><span class="swatch swatch-marker"></span>Uždažyti</button>
+                <button type="button" class="menu-btn" data-act="blur" title="Tekstas ištrinamas iš failo, vieta atrodo sulieta"><span class="swatch swatch-blur"></span>Sulieti</button>
+                <button type="button" class="menu-btn" data-act="erase" title="Ištrinama iš failo, fonas lieka"><span class="swatch swatch-erase"></span>Trintukas</button>
+              </div>
+              <div class="mark-opts" hidden></div>
+              <div class="sel-menu-list">
+                <button type="button" class="menu-btn" data-act="edit" data-for="text" data-icon="text">Keisti tekstą</button>
+                <button type="button" class="menu-btn" data-act="copy" data-for="text" data-icon="copy">Kopijuoti tekstą</button>
+                <button type="button" class="menu-btn" data-act="copyArea" data-for="region ink" data-icon="copy">Kopijuoti kaip paveikslėlį</button>
+                <button type="button" class="menu-btn" data-act="insert" data-for="text" data-icon="textAdd">Įterpti tekstą šalia</button>
+                <button type="button" class="menu-btn" data-act="insert" data-for="spot" data-icon="textAdd">Įterpti tekstą čia</button>
+                <button type="button" class="menu-btn" data-act="paste" data-for="spot" data-icon="image">Įklijuoti paveiksliuką ar parašą</button>
+                <button type="button" class="menu-btn" data-act="pasteClip" data-for="spot" data-icon="paste">Įklijuoti nukopijuotą vietą</button>
+                <button type="button" class="menu-btn" data-act="ocr" data-for="spot" data-icon="scan">Atpažinti tekstą</button>
+              </div>
+            </div>
+            <!-- Įterpiamo teksto juostelė -->
+            <div id="insBar" class="edit-bar insert-only" role="toolbar" aria-label="Įterpiamas tekstas" hidden>
+              <div class="edit-bar-row">
+                <label>Dydis <input id="insSize" type="number" min="4" max="200" step="0.5" value="11" /></label>
+                <label>Spalva <input id="insColor" type="color" value="#000000" /></label>
+                <button id="btnInsMore" type="button" class="btn" aria-expanded="false" aria-controls="insMore">Daugiau</button>
+                <button id="btnInsert" type="button" class="btn primary" data-icon="check" disabled title="Ctrl+Enter arba spustelėkite kitur">Įterpti</button>
+                <button id="btnInsertCancel" type="button" class="icon-btn" data-icon="close" title="Neįterpti (Esc)" aria-label="Neįterpti"></button>
+              </div>
+              <div id="insMore" class="edit-more" hidden>
+                <label class="marker-row"><span class="marker-label">Šriftas</span><select id="insFont" class="text-input"></select></label>
+                <div class="row">
+                  <label title="Raidžių plotis (100 % – įprastas)">Plotis <input id="insWidth" type="number" min="50" max="150" step="1" value="100" /> %</label>
+                  <label><input id="insItalic" type="checkbox" /> Pasvirusios</label>
+                </div>
+                <label class="marker-row" title="Raidžių storis: 0 – kaip šrifte, daugiau – storesnės raidės">
+                  <span class="marker-label">Storis</span>
+                  <input id="insBold" type="range" min="0" max="10" step="0.5" value="0" />
+                  <output id="insBoldOut">įprastas</output>
+                </label>
+                <p id="insScanNote" class="muted small" hidden></p>
+              </div>
+              <p id="insFontNote" class="muted small bar-note"></p>
+            </div>
+            <!-- Keičiamo teksto juostelė – atsiranda prie spustelėto teksto -->
+            <div id="editBar" class="edit-bar" role="toolbar" aria-label="Keičiamas tekstas" hidden>
+              <div class="edit-bar-row">
+                <label>Šriftas <select id="editFont" title="Šriftas, kuriuo bus įrašytas tekstas"></select></label>
+                <label>Dydis <input id="fontSize" type="number" min="4" max="200" step="0.5" value="12" /></label>
+                <label>Spalva <input id="fontColor" type="color" value="#1a1a1a" /></label>
+                <button id="btnEditMore" type="button" class="btn" aria-expanded="false" aria-controls="editMore">Daugiau</button>
+                <button id="btnApply" type="button" class="btn primary" data-icon="check" title="Ctrl+Enter arba spustelėkite kitur" disabled>Pakeisti</button>
+                <button id="btnEditCancel" type="button" class="icon-btn" data-icon="close" title="Nekeisti (Esc)" aria-label="Nekeisti"></button>
+              </div>
+              <div id="editMarks" class="edit-marks" role="group" aria-label="Žymėti šį tekstą">
+                <div class="edit-bar-row">
+                  <button type="button" class="menu-btn" data-act="highlight" title="Tekstas lieka matomas ir faile – spalva ir skaidrumas"><span class="swatch swatch-highlight"></span>Paryškinti</button>
+                  <button type="button" class="menu-btn" data-act="strike" title="Tiesi linija per tekstą – tekstas lieka matomas ir faile"><span class="swatch swatch-strike"></span>Perbraukti</button>
+                  <button type="button" class="menu-btn" data-act="marker" title="Tekstas ištrinamas iš failo, vieta uždažoma"><span class="swatch swatch-marker"></span>Uždažyti</button>
+                  <button type="button" class="menu-btn" data-act="blur" title="Tekstas ištrinamas iš failo, vieta atrodo sulieta"><span class="swatch swatch-blur"></span>Sulieti</button>
+                  <button type="button" class="menu-btn" data-act="erase" title="Ištrinama iš failo, fonas lieka"><span class="swatch swatch-erase"></span>Trintukas</button>
+                </div>
+                <div class="mark-opts" hidden></div>
+              </div>
+              <p id="fitNote" class="muted small"></p>
+              <div id="editMore" class="edit-more" hidden>
+                <label class="marker-row" title="Raidžių storis: 0 – kaip šrifte, daugiau – storesnės raidės">
+                  <span class="marker-label">Storis</span>
+                  <input id="fontBold" type="range" min="0" max="10" step="0.5" value="0" />
+                  <output id="fontBoldOut">įprastas</output>
+                </label>
+                <div class="row">
+                  <label title="Pasukimas laipsniais (prieš laikrodžio rodyklę)">Pasukimas <input id="fontRot" type="number" min="-180" max="180" step="1" value="0" /> °</label>
+                  <button id="btnMoveReset" class="btn" type="button" disabled title="Grąžinti į seno teksto vietą, nepasuktą">Atstatyti vietą</button>
+                </div>
+                <div id="scanStyleRow" hidden>
+                  <div class="row">
+                    <label title="Raidžių plotis (100 % – įprastas)">Plotis <input id="fontWidth" type="number" min="50" max="150" step="1" value="100" /> %</label>
+                    <label><input id="fontItalic" type="checkbox" /> Pasvirusios</label>
+                  </div>
+                  <label class="check-row" title="Naujos raidės įpiešiamos į patį skeną – tokios pat neryškios ir grūdėtos kaip aplinkinės"><input id="scanLook" type="checkbox" checked /> Neryškios, kaip skene</label>
+                </div>
+                <label class="check-row"><input id="fitText" type="checkbox" checked /> Sumažinti, jei netelpa</label>
+                <p id="fontInfo" class="muted small"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Telefone čia perkeliami įrankiai (src/phone.js) -->
+        <div id="phoneBar" class="phone-bar"></div>
+      </div>
+
+      <aside id="panel">
+        <div class="panel-head quick-only">
+          <b>Paieška ir pakeitimai</b>
+          <button id="btnPanelClose" type="button" class="icon-btn" data-icon="close" title="Uždaryti" aria-label="Uždaryti"></button>
+        </div>
+        <section class="step quick-only search-box">
+          <input id="searchInput" type="search" placeholder="Ieškoti teksto dokumente…" autocomplete="off" />
+          <label class="check-row whole-row"><input id="searchWhole" type="checkbox" /> Tik ištisi žodžiai</label>
+          <p id="searchInfo" class="muted small" role="status"></p>
+          <div id="replaceBox" class="replace-box" hidden>
+            <input id="replaceInput" type="text" class="text-input" placeholder="Pakeisti į…" aria-label="Pakeisti į" autocomplete="off" />
+            <div id="replaceForms" class="replace-forms" role="group" aria-label="Kaip pakeisti kiekvieną žodžio formą" hidden></div>
+            <div class="replace-row">
+              <button id="btnReplaceAll" type="button" class="btn primary" disabled>Pakeisti visus</button>
+              <button id="btnReplaceOne" type="button" class="btn" disabled title="Pakeisti tik pasirinktą radinį sąraše (jei nepasirinkta – pirmą)">Tik šį</button>
+            </div>
+          </div>
+          <ol id="searchResults" class="search-results"></ol>
+        </section>
+        <div class="panel-head tool-head">
+          <div class="seg copy-only sign-only">
+            <button type="button" data-tool="copy">Paveiksliukai</button>
+            <button type="button" data-tool="sign">Parašas</button>
+          </div>
+          <b class="form-only">Formos</b>
+          <button type="button" class="icon-btn" data-tool="text" data-icon="close" title="Uždaryti" aria-label="Uždaryti"></button>
+        </div>
+        <section class="step copy-only">
+          <h3 class="sticker-title">Paskutiniai naudoti</h3>
+          <div id="stickerRecent" class="sticker-grid sticker-recent" role="group" aria-label="Paskutiniai naudoti"></div>
+          <select id="stickerGroup" class="text-input" aria-label="Paveiksliukų grupė"></select>
+          <div id="stickerGrid" class="sticker-list" tabindex="-1"></div>
+          <button id="btnPickImage" type="button" class="btn wide" data-icon="image">Paveikslėlis iš <span class="desk-text">kompiuterio</span><span class="phone-text">telefono</span></button>
+          <input id="pickImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden />
+          <p class="muted small desk-text">Paveikslėlį galima ir nutempti ant puslapio arba įklijuoti Ctrl+V. Jau įdėtą spustelėkite – galėsite perkelti.</p>
+        </section>
+        <section id="clipSection" class="step copy-only" hidden>
+          <h2>Nukopijuota vieta</h2>
+          <div id="clipBox" class="clip-box"></div>
+          <button id="btnPaste" class="btn wide" data-icon="paste" title="Ctrl+V">Įklijuoti</button>
+        </section>
+        <section class="step copy-only place-step">
+          <div id="copyPlaceHost"></div>
+          <div id="placeActions" class="place-actions" hidden>
+            <div class="paste-size">
+              <div class="paste-size-row">
+                <label>Plotis <input id="pasteW" type="number" min="1" max="2000" step="1" /> mm</label>
+                <label>Aukštis <input id="pasteH" type="number" min="1" max="2000" step="1" /> mm</label>
+              </div>
+              <label class="check-row"><input id="pasteLock" type="checkbox" checked /> Išlaikyti proporcijas</label>
+              <div class="paste-scale">
+                <span class="muted small">Pagal originalą:</span>
+                <button type="button" data-paste-scale="0.5">50 %</button>
+                <button type="button" data-paste-scale="0.75">75 %</button>
+                <button type="button" data-paste-scale="1">100 %</button>
+                <button type="button" data-paste-scale="1.5">150 %</button>
+                <button type="button" data-paste-scale="2">200 %</button>
+              </div>
+            </div>
+            <button id="btnPlace" class="btn primary" data-icon="check" title="Enter">Įdėti čia</button>
+            <button id="btnPlaceCancel" class="btn" title="Esc">Atšaukti</button>
+            <button id="btnPlaceDelete" class="btn danger-btn" data-icon="trash" title="Ištrinti šį paveikslėlį" hidden>Ištrinti</button>
+          </div>
+        </section>
+
+        <!-- Parašas -->
+        <section class="step sign-only sign-panel" data-sign-mode="draw">
+          <h2><span class="step-no">1</span> Sukurkite parašą</h2>
+          <div class="seg sign-tabs">
+            <label><input type="radio" name="signMode" value="draw" checked /><span>Nupiešti</span></label>
+            <label><input type="radio" name="signMode" value="type" /><span>Įrašyti vardą</span></label>
+            <label><input type="radio" name="signMode" value="image" /><span>Iš paveikslėlio</span></label>
+          </div>
+          <div class="sign-type-only">
+            <input id="signName" class="text-input" type="text" maxlength="60" placeholder="Vardas Pavardė" autocomplete="off" />
+            <div class="seg sign-fonts">
+              <label><input type="radio" name="signFont" value="vibes" checked /><span>Dailus</span></label>
+              <label><input type="radio" name="signFont" value="dancing" /><span>Paprastas</span></label>
+            </div>
+          </div>
+          <div class="sign-image-only">
+            <button id="btnSignImage" type="button" class="btn wide" data-icon="image">Pasirinkti paveikslėlį…</button>
+            <label class="check-row"><input id="signWhite" type="checkbox" checked /> Pašalinti baltą foną (padaryti permatomą)</label>
+            <input id="signFile" type="file" accept="image/*" hidden />
+          </div>
+          <div class="sign-pad-wrap">
+            <canvas id="signPad"></canvas>
+            <div class="sign-line"></div>
+            <span id="signHint" class="sign-hint"></span>
+          </div>
+          <div class="sign-tools">
+            <span class="sign-colors">
+              <span class="muted small">Spalva</span>
+              <button type="button" class="sign-color active" data-sign-color="#1f3a93" style="background:#1f3a93" title="Mėlyna"></button>
+              <button type="button" class="sign-color" data-sign-color="#111111" style="background:#111" title="Juoda"></button>
+            </span>
+            <span class="spacer"></span>
+            <button id="btnSignClear" type="button" class="btn" data-icon="trash">Išvalyti</button>
+          </div>
+        </section>
+        <section class="step sign-only">
+          <h2><span class="step-no">2</span> Įdėkite į puslapį</h2>
+          <button id="btnSignPlace" class="btn primary wide" data-icon="sign" disabled>Dėti parašą į puslapį</button>
+          <p class="muted small">Arba tiesiog <b>spustelėkite puslapyje</b> ten, kur norite pasirašyti. Parašą nutempkite į vietą, kampuku pakeiskite dydį ir spauskite <b>Įdėti čia</b> (Enter). Jau įdėtą parašą spustelėkite – galėsite jį perkelti arba ištrinti.</p>
+          <div id="signPlaceHost"></div>
+        </section>
+        <section class="step sign-only">
+          <h2><span class="step-no">3</span> Prisiminti parašą <span class="muted small">(nebūtina)</span></h2>
+          <label class="check-row"><input id="signRemember" type="checkbox" /> Išsaugoti parašą šiame kompiuteryje</label>
+          <p class="muted small">Parašas laikomas tik šios naršyklės atmintyje ir niekur nesiunčiamas – kitą kartą jo nereikės kurti iš naujo. Tačiau juo galėtų pasinaudoti ir kiti šio kompiuterio naudotojai.</p>
+          <button id="btnSignForget" type="button" class="btn danger-btn wide" data-icon="trash" hidden>Ištrinti išsaugotą parašą</button>
+          <p class="muted small">Tai <b>vaizdinis</b> parašas (paveikslėlis), ne elektroninis parašas su sertifikatu.</p>
+        </section>
+
+        <!-- Formos -->
+        <section class="step form-only">
+          <h2><span class="step-no">1</span> Užpildykite laukus</h2>
+          <div id="formInfo" class="found empty">Ieškoma formos laukų…</div>
+          <ol id="formList" class="form-list"></ol>
+        </section>
+        <section class="step form-only">
+          <h2><span class="step-no">2</span> Įrašykite</h2>
+          <button id="btnFormApply" class="btn primary wide" data-icon="check" disabled>Įrašyti į dokumentą</button>
+          <p class="muted small">Laukai lieka pildomi – juos vėliau galima pakeisti ir kita PDF programa. Išsaugant neįrašyti pakeitimai įrašomi automatiškai.</p>
+          <button id="btnFormFlatten" class="btn wide" data-icon="lock" disabled>Užfiksuoti laukus</button>
+          <p class="muted small">Užpildyti laukai tampa puslapio dalimi – jų pakeisti nebebus galima. Atšaukti – Ctrl+Z.</p>
+        </section>
+
+        <section class="step">
+          <h2><span class="step-no dot"></span> Pakeitimai</h2>
+          <ol id="editList" class="edit-list"><li class="muted">Pakeitimų dar nėra.</li></ol>
+          <div id="undoRow" class="undo-row" hidden>
+            <button id="tUndoPanel" class="btn" data-icon="undo" title="Ctrl+Z">Atšaukti</button>
+            <button id="tRedoPanel" class="btn" data-icon="redo" title="Ctrl+Y">Grąžinti</button>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2><span class="step-no dot"></span> Patikrinimas</h2>
+          <p class="muted small">Išsaugojus programa pati patikrina, ar faile neliko seno teksto.</p>
+          <div id="checkResults"></div>
+        </section>
+      </aside>
+    </div>
+
+    <input id="fileInput" type="file" accept="application/pdf,.pdf,image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.avif" multiple hidden />
+
+    <div id="dropOverlay"><div>Paleiskite failą čia</div></div>
+
+    <dialog id="previewDlg" class="preview-dlg">
+      <div class="preview-head">
+        <span id="previewTitle"></span>
+        <div class="spacer"></div>
+        <button class="icon-btn" data-icon="rotL" data-act="rotL" title="Pasukti į kairę"></button>
+        <button class="icon-btn" data-icon="rotR" data-act="rotR" title="Pasukti į dešinę"></button>
+        <button class="icon-btn" data-icon="close" data-act="close" title="Uždaryti (Esc)"></button>
+      </div>
+      <div class="preview-body">
+        <button class="nav prev" data-icon="left" data-act="prev" title="Ankstesnis (←)"></button>
+        <div class="preview-canvas"><canvas id="previewCanvas"></canvas></div>
+        <button class="nav next" data-icon="right" data-act="next" title="Kitas (→)"></button>
+      </div>
+    </dialog>
+
+    <dialog id="imgDlg" class="form-dlg img-dlg">
+      <form method="dialog">
+        <h2>Nuotraukų nustatymai</h2>
+        <fieldset>
+          <legend>Puslapio dydis</legend>
+          <label class="radio"><input type="radio" name="pageSize" value="a4" /><span><b>A4 (rekomenduojama)</b><small>Įprastas A4 lapas. Nuotrauka sumažinama, kad tilptų visa, niekas nenukerpama. Gulsčia nuotrauka – gulsčias lapas.</small></span></label>
+          <label class="radio"><input type="radio" name="pageSize" value="image" /><span><b>Pagal nuotraukos formą (ne A4)</b><small>Puslapis tokių pat proporcijų kaip nuotrauka – be baltų kraštų. Ekrane atrodo gerai, bet spausdinant ant A4 lapo spausdintuvas ją sumažins.</small></span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Paraštės</legend>
+          <div class="seg">
+            <label><input type="radio" name="margin" value="0" /><span>Be paraščių</span></label>
+            <label><input type="radio" name="margin" value="5" /><span>Siauros (5 mm)</span></label>
+            <label><input type="radio" name="margin" value="15" /><span>Įprastos (15 mm)</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Kokybė</legend>
+          <div class="seg">
+            <label><input type="radio" name="quality" value="original" /><span>Originali</span></label>
+            <label><input type="radio" name="quality" value="high" /><span>Aukšta</span></label>
+            <label><input type="radio" name="quality" value="medium" /><span>Vidutinė</span></label>
+            <label><input type="radio" name="quality" value="low" /><span>Maža</span></label>
+          </div>
+          <small class="muted">Mažesnė kokybė – mažesnis failas (pvz. siųsti el. paštu). „Originali“ – nuotraukos įdedamos nepakeistos.</small>
+        </fieldset>
+        <p class="summary size-big" data-size-info></p>
+        <div class="dlg-actions">
+          <button value="ok" class="btn primary">Gerai</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="compressDlg" class="form-dlg">
+      <form method="dialog">
+        <h2>Sumažinti failą</h2>
+        <p class="muted small">PDF viduje esančios nuotraukos ir skenai perrašomi tokia raiška, kokios reikia jų dydžiui lape. Tekstas ir išdėstymas nesikeičia. Per dideli paveikslėliai (pvz. didžiulės raiškos logotipai) sumažinami beveik nepastebimai.</p>
+        <fieldset>
+          <legend>Kurie puslapiai</legend>
+          <div class="seg">
+            <label><input type="radio" name="cScope" value="all" checked /><span>Visi</span></label>
+            <label><input type="radio" name="cScope" value="selected" /><span id="cScopeSel">Tik pažymėti</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Nuotraukų kokybė</legend>
+          <div class="seg">
+            <label><input type="radio" name="cLevel" value="high" /><span>Aukšta</span></label>
+            <label><input type="radio" name="cLevel" value="medium" checked /><span>Vidutinė</span></label>
+            <label><input type="radio" name="cLevel" value="low" /><span>Maža</span></label>
+          </div>
+          <small class="muted">Aukšta – spausdinimui, vidutinė – įprasta, maža – siųsti el. paštu.</small>
+        </fieldset>
+        <div id="compressResult" class="compress-result"></div>
+        <div class="dlg-actions">
+          <button value="cancel" class="btn">Atšaukti</button>
+          <button id="compressApply" class="btn primary" disabled>Taikyti</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="ocrDlg" class="form-dlg">
+      <form method="dialog">
+        <h2>Atpažinti tekstą (OCR)</h2>
+        <p class="muted small">Nuskenuotuose puslapiuose tekstas atpažįstamas ir po vaizdu įrašomas <b>nematomas teksto sluoksnis</b>. Puslapis atrodo taip pat, bet tekstą bus galima rasti (Ctrl+F), pažymėti, kopijuoti ir paslėpti. Viskas vyksta tik šiame kompiuteryje – failas niekur nesiunčiamas.</p>
+        <fieldset>
+          <legend>Dokumento kalbos</legend>
+          <div id="ocrLangs" class="seg"></div>
+          <small class="muted">Pažymėkite tik tas kalbas, kurios yra dokumente – taip greičiau ir tiksliau.</small>
+        </fieldset>
+        <fieldset>
+          <legend>Kurie puslapiai</legend>
+          <div class="seg">
+            <label><input type="radio" name="oScope" value="all" checked /><span id="oScopeAll">Visi be teksto</span></label>
+            <label><input type="radio" name="oScope" value="some" /><span id="oScopeSome">Tik šis</span></label>
+          </div>
+          <small id="ocrScopeNote" class="muted"></small>
+        </fieldset>
+        <div id="ocrStatus" class="ocr-status" hidden>
+          <div id="ocrStatusText"></div>
+          <progress id="ocrProgress" max="1" value="0"></progress>
+        </div>
+        <div class="dlg-actions">
+          <button id="ocrCancel" value="cancel" class="btn">Atšaukti</button>
+          <button id="ocrGo" class="btn primary" data-icon="scan">Atpažinti</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="deskewDlg" class="deskew-dlg">
+      <div class="preview-head">
+        <span class="deskew-title">Ištiesinti puslapį</span>
+        <span id="deskewInfo" class="deskew-info"></span>
+        <div class="spacer"></div>
+        <button class="icon-btn" data-icon="close" id="dsClose" title="Uždaryti (Esc)"></button>
+      </div>
+      <div class="deskew-body">
+        <div class="deskew-stage">
+          <canvas id="deskewCanvas"></canvas>
+          <div class="deskew-grid"></div>
+          <div id="dsBadge" class="deskew-angle-badge">0,0°</div>
+          <div class="deskew-hint">Užspauskite pelę ant puslapio ir tempkite ratu – vaizdas sukasi. Pelės ratukas: po 0,1° (su Shift – po 1°).</div>
+        </div>
+        <div class="deskew-controls">
+          <button id="dsAuto" class="btn primary" data-icon="magic">Ištiesinti automatiškai</button>
+          <div class="deskew-angle">
+            <label>Kampas <input id="dsNum" type="number" min="-180" max="180" step="0.1" value="0" class="num-input" /> °</label>
+            <button id="dsReset" class="link-btn">Atstatyti į 0°</button>
+          </div>
+          <p class="muted small">Sukite pele, kol teksto eilutės ir puslapio kraštai sutaps su mėlynomis linijomis. Teigiamas kampas – pagal laikrodžio rodyklę, galima nuo −180° iki 180°. Skeno kokybė nesikeičia, atsiradę kampai lieka balti.</p>
+          <div class="dlg-actions">
+            <button id="dsCancel" class="btn">Atšaukti</button>
+            <button id="dsApply" class="btn primary" title="Enter">Taikyti</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="capDlg" class="form-dlg cap-dlg">
+      <form method="dialog">
+        <h2>Užrašai po nuotraukomis</h2>
+        <p class="muted small">Įrašykite užrašą po tomis nuotraukomis, po kuriomis jo reikia. Kur paliksite tuščia – užrašo nebus.</p>
+        <div id="capList" class="cap-list"></div>
+        <div class="dlg-actions">
+          <button value="cancel" class="btn">Atšaukti</button>
+          <button id="capSave" value="ok" class="btn primary">Išsaugoti užrašus</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="splitDlg" class="form-dlg">
+      <form method="dialog">
+        <h2>Skaidyti PDF</h2>
+        <label class="radio">
+          <input type="radio" name="mode" value="each" checked />
+          <span><b>Kiekvienas puslapis – atskiras failas</b></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="mode" value="every" />
+          <span><b>Kas</b> <input id="splitEvery" type="number" min="1" value="2" class="num-input" /> <b>puslapius</b></span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="mode" value="ranges" />
+          <span><b>Pagal intervalus</b>
+            <input id="splitRanges" type="text" placeholder="pvz. 1-3, 4-6, 7" class="text-input" />
+            <small>Kiekvienas intervalas taps atskiru failu.</small>
+          </span>
+        </label>
+        <p id="splitSummary" class="summary"></p>
+        <div class="dlg-actions">
+          <button value="cancel" class="btn">Atšaukti</button>
+          <button id="splitGo" value="ok" class="btn primary" data-icon="save">Skaidyti ir išsaugoti</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="busy"><div class="spinner"></div><span id="busyText"></span></div>
+    <div id="toasts"></div>
+
+  </body>
+</html>
